@@ -1,23 +1,35 @@
 import { useState } from 'react'
 import { PageHero } from '../components/SiteLayout.jsx'
+import { api, setToken } from '../api.js'
 
 function AuthPage({ mode }) {
   const isRegistration = mode === 'register'
   const [message, setMessage] = useState('')
 
-  function handleSubmit(event) {
-    event.preventDefault()
+  async function handleSubmit(event) {
+  event.preventDefault()
+  const form = new FormData(event.currentTarget) // read before any await
 
-    if (isRegistration) {
-      const formData = new FormData(event.currentTarget)
-      if (formData.get('password') !== formData.get('confirmPassword')) {
-        setMessage('The passwords do not match. Please check and try again.')
-        return
-      }
-    }
-
-    setMessage('Authentication is not connected yet. This form does not send or save your information.')
+  if (isRegistration && form.get('password') !== form.get('confirmPassword')) {
+    setMessage('The passwords do not match. Please check and try again.')
+    return
   }
+
+  try {
+    const data = await api(isRegistration ? '/api/auth/register' : '/api/auth/login', {
+      method: 'POST',
+      body: {
+        name: form.get('name'),
+        email: form.get('email'),
+        password: form.get('password'),
+      },
+    })
+    setToken(data.accessToken)
+    setMessage(`Welcome, ${data.user.name}!`)
+  } catch (error) {
+    setMessage(error.message)
+  }
+}
 
   return (
     <main>

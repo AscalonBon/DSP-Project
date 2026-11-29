@@ -4,3 +4,6 @@ node_modules/
 !.env.example
 dist/
 .vercel/
+__pycache__/
+*.pt
+*.onnx

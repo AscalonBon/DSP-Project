@@ -1,1 +1,4 @@
 node_modules/n.env./n.env.*/ndist/n.vercel/n
+MONGO_URI=your_atlas_connection_string
+CLIENT_URL=http://localhost:5173
+JWT_SECRET=use_a_long_random_string

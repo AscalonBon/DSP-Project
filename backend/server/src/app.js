@@ -6,6 +6,7 @@ import cookieParser from "cookie-parser";
 import authRoutes from "./routes/auth.routes.js";
 import User from "./models/User.js";
 import meRoutes from "./routes/me.routes.js";
+import analysisRoutes from "./routes/analyses.routes.js";
 import { requireAuth } from "./middleware/auth.js";
 import { connectDB } from "./config/db.js";
 
@@ -31,6 +32,7 @@ app.get("/api/me", requireAuth, async (req, res) => {
 });
 
 app.use("/api/me", meRoutes);
+app.use("/api/analyses", analysisRoutes); 
 app.use((req, res) => res.status(404).json({ message: "Route not found" }));
 app.use((err, req, res, next) => {
   console.error(err);

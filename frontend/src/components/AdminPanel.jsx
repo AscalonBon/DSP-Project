@@ -52,7 +52,7 @@ function AdminPanel() {
       {tiles.length > 0 && (
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
           {tiles.map(([key, value]) => (
-            <Card key={key} className="!p-5">
+            <Card key={key} className="p-5">
               <p className="text-sm text-[#65718a]">{humanize(key)}</p>
               <p className="mt-1 text-3xl font-bold text-[#17223d]">{value}</p>
             </Card>

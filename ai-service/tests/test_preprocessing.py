@@ -5,6 +5,7 @@ import pytest
 from PIL import Image
 
 from app.preprocessing import inspect_image
+from app.vision import encode_vision_image, parse_vision_label
 
 
 def encode_image(size: tuple[int, int], color: tuple[int, int, int]) -> bytes:
@@ -38,3 +39,25 @@ def test_inspect_image_flags_dark_photo() -> None:
     _, warnings = inspect_image(output.getvalue())
 
     assert "The photo is quite dark." in warnings
+
+
+def test_encode_vision_image_resizes_and_returns_jpeg() -> None:
+    image = Image.new("RGB", (3000, 1500), (120, 120, 120))
+
+    encoded = encode_vision_image(image)
+
+    with Image.open(BytesIO(encoded)) as decoded:
+        assert decoded.format == "JPEG"
+        assert decoded.size == (2048, 1024)
+
+
+def test_parse_vision_label_accepts_only_allowed_labels() -> None:
+    assert parse_vision_label('{"label":"pigmented_spot"}') == "pigmented_spot"
+
+    with pytest.raises(ValueError, match="unsupported label"):
+        parse_vision_label('{"label":"melanoma"}')
+
+
+def test_parse_vision_label_rejects_non_object_response() -> None:
+    with pytest.raises(ValueError, match="JSON object"):
+        parse_vision_label('["unable_to_assess"]')

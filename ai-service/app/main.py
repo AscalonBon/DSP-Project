@@ -1,42 +1,42 @@
 from __future__ import annotations
 
+import base64
 import hmac
 import os
 from contextlib import asynccontextmanager
-from pathlib import Path
 from typing import AsyncIterator
 
-import torch
 from fastapi import FastAPI, File, Header, HTTPException, UploadFile
-from PIL import Image
+from groq import AsyncGroq, GroqError
 
-from .model import load_bundle
-from .preprocessing import image_transform, inspect_image
+from .preprocessing import inspect_image
+from .vision import encode_vision_image, parse_vision_label
 
 MAX_UPLOAD_BYTES = 15 * 1024 * 1024
-UNCERTAIN_THRESHOLD = 0.60
-MODEL_PATH = Path(os.getenv("MODEL_PATH", "artifacts/skin_finding_mobilenet_v3_small.pth"))
 SERVICE_KEY = os.getenv("AI_SERVICE_API_KEY")
-DEVICE = torch.device("cuda" if torch.cuda.is_available() else "cpu")
+GROQ_API_KEY = os.getenv("GROQ_API_KEY")
+GROQ_MODEL = os.getenv("GROQ_MODEL", "qwen/qwen3.8-27b")
 
 
 @asynccontextmanager
 async def lifespan(app: FastAPI) -> AsyncIterator[None]:
     if not SERVICE_KEY:
         raise RuntimeError("AI_SERVICE_API_KEY must be configured.")
-    model, classes, version = load_bundle(MODEL_PATH, DEVICE)
-    app.state.model = model
-    app.state.classes = classes
-    app.state.model_version = version
-    app.state.transform = image_transform()
-    app.state.device = DEVICE
-    yield
+    if not GROQ_API_KEY:
+        raise RuntimeError("GROQ_API_KEY must be configured.")
+
+    client = AsyncGroq(api_key=GROQ_API_KEY)
+    app.state.groq_client = client
+    try:
+        yield
+    finally:
+        await client.close()
 
 
 app = FastAPI(
     title="DermaCare AI Service",
     version="1.0.0",
-    description="Research-only skin-image classification. Not a diagnostic service.",
+    description="Research-only visual skin feature description. Not a diagnostic service.",
     lifespan=lifespan,
 )
 
@@ -68,22 +68,64 @@ async def predict(
     except ValueError as exc:
         raise HTTPException(status_code=400, detail=str(exc)) from exc
 
-    tensor = app.state.transform(decoded).unsqueeze(0).to(app.state.device)
-    with torch.inference_mode():
-        probabilities = torch.softmax(app.state.model(tensor), dim=1)[0]
-    count = min(3, len(app.state.classes))
-    scores, indices = torch.topk(probabilities, k=count)
-    top_predictions = [
-        {"label": app.state.classes[int(index)], "confidence": float(score)}
-        for score, index in zip(scores.cpu(), indices.cpu(), strict=True)
-    ]
-    confidence = top_predictions[0]["confidence"]
+    encoded_image = base64.b64encode(encode_vision_image(decoded)).decode("ascii")
+    try:
+        completion = await app.state.groq_client.chat.completions.create(
+            model=GROQ_MODEL,
+            messages=[
+                {
+                    "role": "system",
+                    "content": (
+                        "You are describing visible skin features for an informational "
+                        "website, not diagnosing. Choose exactly one allowed label based "
+                        "only on visible appearance. Do not name diseases, infer causes, "
+                        "estimate risk, or recommend treatment. If the image is not a "
+                        "clear view of skin, choose unable_to_assess. Return a JSON object "
+                        'with one string field, "label". Allowed labels: small_bumps, '
+                        "red_or_irritated_area, dry_or_scaly_area, pigmented_spot, "
+                        "light_or_dark_patch, other_visible_skin_change, unable_to_assess."
+                    ),
+                },
+                {
+                    "role": "user",
+                    "content": [
+                        {
+                            "type": "text",
+                            "text": "Select the single best allowed visual label for this image.",
+                        },
+                        {
+                            "type": "image_url",
+                            "image_url": {"url": f"data:image/jpeg;base64,{encoded_image}"},
+                        },
+                    ],
+                },
+            ],
+            temperature=0,
+            max_completion_tokens=100,
+            response_format={"type": "json_object"},
+        )
+    except GroqError as exc:
+        raise HTTPException(
+            status_code=502, detail="The vision analysis provider request failed."
+        ) from exc
+
+    message = completion.choices[0].message.content if completion.choices else None
+    try:
+        label = parse_vision_label(message)
+    except ValueError as exc:
+        raise HTTPException(
+            status_code=502, detail="The vision provider returned an invalid response."
+        ) from exc
+
     return {
-        "label": top_predictions[0]["label"],
-        "confidence": confidence,
-        "uncertain": confidence < UNCERTAIN_THRESHOLD or bool(quality_warnings),
+        "label": label,
+        "confidence": None,
+        "uncertain": True,
         "qualityWarnings": quality_warnings,
-        "topPredictions": top_predictions,
-        "modelVersion": app.state.model_version,
-        "disclaimer": "Experimental image classification only; this is not a diagnosis.",
+        "topPredictions": [],
+        "modelVersion": f"groq:{GROQ_MODEL}",
+        "disclaimer": (
+            "Experimental visual description only; this is not a diagnosis. "
+            "The result is inconclusive and must not guide treatment decisions."
+        ),
     }

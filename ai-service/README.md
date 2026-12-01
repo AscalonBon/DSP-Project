@@ -1,8 +1,10 @@
 # DermaCare AI service
 
-This is a research prototype for classifying skin images. It is not a medical
-device, diagnostic system, or substitute for a clinician. Do not use its
-predictions to make treatment decisions or delay medical care.
+This is a research prototype that uses Groq vision to describe visible skin
+features. It is not a medical device, diagnostic system, or substitute for a
+clinician. Its output is inconclusive and must not be used to make treatment
+decisions or delay medical care. Uploaded images are sent to Groq for
+processing; review Groq's current privacy and data-retention terms before use.
 
 ## Dataset and storage
 
@@ -49,21 +51,27 @@ MobileNetV3-Small ImageNet weights. Pass `--scratch` to train without them
 
 ## Run the service
 
-Set a long random `AI_SERVICE_API_KEY` and point `MODEL_PATH` at the trained
-checkpoint. Protect this service behind the website backend; do not call it
-directly from browser code or expose its key.
+Set a long random `AI_SERVICE_API_KEY` and a Groq API key. Protect this service
+behind the website backend; do not call it directly from browser code or expose
+either key.
 
 ```powershell
 $env:AI_SERVICE_API_KEY = "replace-with-a-long-random-secret"
-$env:MODEL_PATH = ".\artifacts\skin_finding_mobilenet_v3_small.pth"
+$env:GROQ_API_KEY = "replace-with-your-groq-api-key"
+# Optional; defaults to qwen/qwen3.8-27b
+$env:GROQ_MODEL = "qwen/qwen3.8-27b"
 uvicorn app.main:app --host 0.0.0.0 --port 8000
 ```
 
 `POST /predict` accepts multipart form data with an `image` field and the
-`X-AI-Service-Key` header. The JSON result has `label`, `confidence`,
-`uncertain`, `qualityWarnings`, `topPredictions`, `modelVersion`, and a
-non-diagnostic disclaimer. The confidence is the model's raw softmax score,
-not a calibrated probability. `GET /health` is a liveness check only.
+`X-AI-Service-Key` header. Images are validated locally, resized and JPEG
+encoded, then sent to Groq using its multimodal chat-completions API. The model
+is instructed to return one of a small set of non-diagnostic visual labels;
+responses outside that set are rejected. The JSON result has `label`,
+`confidence` (`null` because the vision model does not provide calibrated
+class probabilities), `uncertain` (`true`), `qualityWarnings`,
+`topPredictions` (empty), `modelVersion`, and a disclaimer. `GET /health` is a
+liveness check only.
 
 The API is designed to be called server-to-server. The website's Node backend
 still needs to forward its authenticated image-upload request to this service

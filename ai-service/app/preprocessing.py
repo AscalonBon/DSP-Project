@@ -5,24 +5,11 @@ from io import BytesIO
 import cv2
 import numpy as np
 from PIL import Image, ImageOps, UnidentifiedImageError
-from torchvision import transforms
-
-from .model import IMAGE_SIZE
 
 MAX_IMAGE_PIXELS = 40_000_000
 MIN_IMAGE_SIDE = 224
 IMAGENET_MEAN = (0.485, 0.456, 0.406)
 IMAGENET_STD = (0.229, 0.224, 0.225)
-
-
-def image_transform() -> transforms.Compose:
-    return transforms.Compose(
-        [
-            transforms.Resize((IMAGE_SIZE, IMAGE_SIZE)),
-            transforms.ToTensor(),
-            transforms.Normalize(IMAGENET_MEAN, IMAGENET_STD),
-        ]
-    )
 
 
 def inspect_image(payload: bytes) -> tuple[Image.Image, list[str]]:

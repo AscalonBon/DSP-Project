@@ -1,35 +1,45 @@
 import { useState } from 'react'
+import { Link, Navigate, useLocation } from 'react-router-dom'
 import { PageHero } from '../components/SiteLayout.jsx'
-import { api, setToken } from '../api.js'
+import { useAuth } from '../context/AuthContext.jsx'
+import { inputClass } from '../lib/format.js'
 
 function AuthPage({ mode }) {
   const isRegistration = mode === 'register'
+  const { user, login, register } = useAuth()
+  const location = useLocation()
   const [message, setMessage] = useState('')
+  const [submitting, setSubmitting] = useState(false)
+
+  // Already logged in (or just logged in): go where the user was heading.
+  if (user) {
+    const destination = user.onboarded ? (location.state?.from ?? '/dashboard') : '/onboarding'
+    return <Navigate to={destination} replace />
+  }
 
   async function handleSubmit(event) {
-  event.preventDefault()
-  const form = new FormData(event.currentTarget) // read before any await
+    event.preventDefault()
+    const form = new FormData(event.currentTarget) // read before any await
 
-  if (isRegistration && form.get('password') !== form.get('confirmPassword')) {
-    setMessage('The passwords do not match. Please check and try again.')
-    return
-  }
+    if (isRegistration && form.get('password') !== form.get('confirmPassword')) {
+      setMessage('The passwords do not match. Please check and try again.')
+      return
+    }
 
-  try {
-    const data = await api(isRegistration ? '/api/auth/register' : '/api/auth/login', {
-      method: 'POST',
-      body: {
-        name: form.get('name'),
-        email: form.get('email'),
-        password: form.get('password'),
-      },
-    })
-    setToken(data.accessToken)
-    setMessage(`Welcome, ${data.user.name}!`)
-  } catch (error) {
-    setMessage(error.message)
+    setSubmitting(true)
+    setMessage('')
+    try {
+      if (isRegistration) {
+        await register(form.get('name'), form.get('email'), form.get('password'))
+      } else {
+        await login(form.get('email'), form.get('password'))
+      }
+    } catch (error) {
+      setMessage(error.message)
+    } finally {
+      setSubmitting(false)
+    }
   }
-}
 
   return (
     <main>
@@ -52,32 +62,20 @@ function AuthPage({ mode }) {
             {isRegistration && (
               <label className="grid gap-2 text-sm font-bold text-[#17223d]">
                 Full name
-                <input
-                  autoComplete="name"
-                  className="rounded-xl border border-[#d8e1ef] px-4 py-3 font-normal outline-none transition focus:border-[#2168d7] focus:ring-2 focus:ring-[#2168d7]/15"
-                  name="name"
-                  required
-                  type="text"
-                />
+                <input autoComplete="name" className={inputClass} name="name" required type="text" />
               </label>
             )}
 
             <label className="grid gap-2 text-sm font-bold text-[#17223d]">
               Email address
-              <input
-                autoComplete="email"
-                className="rounded-xl border border-[#d8e1ef] px-4 py-3 font-normal outline-none transition focus:border-[#2168d7] focus:ring-2 focus:ring-[#2168d7]/15"
-                name="email"
-                required
-                type="email"
-              />
+              <input autoComplete="email" className={inputClass} name="email" required type="email" />
             </label>
 
             <label className="grid gap-2 text-sm font-bold text-[#17223d]">
               Password
               <input
                 autoComplete={isRegistration ? 'new-password' : 'current-password'}
-                className="rounded-xl border border-[#d8e1ef] px-4 py-3 font-normal outline-none transition focus:border-[#2168d7] focus:ring-2 focus:ring-[#2168d7]/15"
+                className={inputClass}
                 minLength={8}
                 name="password"
                 required
@@ -90,7 +88,7 @@ function AuthPage({ mode }) {
                 Confirm password
                 <input
                   autoComplete="new-password"
-                  className="rounded-xl border border-[#d8e1ef] px-4 py-3 font-normal outline-none transition focus:border-[#2168d7] focus:ring-2 focus:ring-[#2168d7]/15"
+                  className={inputClass}
                   minLength={8}
                   name="confirmPassword"
                   required
@@ -100,10 +98,11 @@ function AuthPage({ mode }) {
             )}
 
             <button
-              className="mt-2 rounded-full bg-[#2168d7] px-6 py-4 text-sm font-bold text-white transition hover:bg-[#1957bb]"
+              className="mt-2 rounded-full bg-[#2168d7] px-6 py-4 text-sm font-bold text-white transition hover:bg-[#1957bb] disabled:opacity-60"
+              disabled={submitting}
               type="submit"
             >
-              {isRegistration ? 'Create account' : 'Login'}
+              {submitting ? 'Please wait…' : isRegistration ? 'Create account' : 'Login'}
             </button>
 
             {message && (
@@ -114,18 +113,14 @@ function AuthPage({ mode }) {
 
             <p className="text-center text-sm text-[#65718a]">
               {isRegistration ? 'Already have an account?' : 'New to DermaCare?'}{' '}
-              <a
+              <Link
                 className="font-bold text-[#2168d7] hover:underline"
-                href={isRegistration ? '/login' : '/register'}
+                to={isRegistration ? '/login' : '/register'}
               >
                 {isRegistration ? 'Login' : 'Create an account'}
-              </a>
+              </Link>
             </p>
           </form>
-
-          <p className="mt-5 text-center text-xs leading-5 text-[#65718a]">
-            Authentication is not connected yet. Do not enter real credentials.
-          </p>
         </div>
       </section>
     </main>

@@ -7,3 +7,7 @@ dist/
 __pycache__/
 *.pt
 *.onnx
+*.pth
+ai-service/.venv/
+ai-service/data/
+ai-service/artifacts/

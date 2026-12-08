@@ -73,6 +73,8 @@ class probabilities), `uncertain` (`true`), `qualityWarnings`,
 `topPredictions` (empty), `modelVersion`, and a disclaimer. `GET /health` is a
 liveness check only.
 
-The API is designed to be called server-to-server. The website's Node backend
-still needs to forward its authenticated image-upload request to this service
-and persist the response before the feature is available end to end.
+The API is called only by the authenticated website Node backend. Set
+`AI_SERVICE_URL` and `AI_SERVICE_API_KEY` in the backend environment to the
+AI service base URL and matching service key. The Node backend forwards image
+uploads, persists the structured Groq response and model version, stores the
+private image in MongoDB GridFS, and creates educational recommendations.

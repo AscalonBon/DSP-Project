@@ -26,7 +26,10 @@ app.use(async (req, res, next) => {
 });
 
 app.get("/", (req, res) => res.json({ name: "DermaCare API", status: "ok" }));
-app.get("/api/health", (req, res) => res.json({ status: "healthy" }));
+app.get("/api/health", (req, res) => res.json({
+  status: "healthy",
+  analysisMode: process.env.ANALYSIS_MODE ?? "demo",
+}));
 
 app.use("/api/auth", authRoutes);
 app.get("/api/me", requireAuth, async (req, res) => {

@@ -14,6 +14,8 @@ const analysisSchema = new mongoose.Schema(
       qualityWarnings: [String],
       topPredictions: [{ label: String, confidence: Number }],
       disclaimer: String,
+      demoTopic: String,
+      demoResponse: String,
     },
     recommendations: {
       contentVersion: { type: String, default: "groq-education-v1" },

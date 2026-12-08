@@ -1,6 +1,9 @@
 import { Router } from "express";
+import { execFile } from "node:child_process";
 import multer from "multer";
 import mongoose from "mongoose";
+import { promisify } from "node:util";
+import { fileURLToPath } from "node:url";
 import User from "../models/User.js";
 import Analysis from "../models/Analysis.js";
 import { requireAuth } from "../middleware/auth.js";
@@ -9,6 +12,8 @@ import Feedback from "../models/Feedback.js";
 
 const router = Router();
 router.use(requireAuth);
+const execFileAsync = promisify(execFile);
+const demoProcessorPath = fileURLToPath(new URL("../../../../proc-api/proc.py", import.meta.url));
 
 const upload = multer({
   storage: multer.memoryStorage(),
@@ -41,6 +46,60 @@ async function deleteImage(imageRef) {
   await bucket().delete(imageRef).catch((error) => {
     if (error?.code !== "ENOENT") throw error;
   });
+}
+
+async function runDemoProcessor() {
+  let payload;
+  if (process.env.DEMO_PROCESSOR_URL) {
+    if (!process.env.DEMO_PROCESSOR_API_KEY)
+      throw new Error("Demo processor credentials are not configured.");
+    const response = await fetch(
+      `${process.env.DEMO_PROCESSOR_URL.replace(/\/$/, "")}/predict`,
+      {
+        method: "POST",
+        headers: { "X-Demo-Processor-Key": process.env.DEMO_PROCESSOR_API_KEY },
+      }
+    );
+    payload = await response.json().catch(() => ({}));
+    if (!response.ok)
+      throw new Error(payload.detail || "The demo processor request failed.");
+  } else {
+    if (process.env.VERCEL)
+      throw new Error("DEMO_PROCESSOR_URL and DEMO_PROCESSOR_API_KEY must be configured on Vercel.");
+    const python = process.env.PYTHON_EXECUTABLE || "python";
+    const { stdout } = await execFileAsync(python, [demoProcessorPath], {
+      timeout: 5000,
+      maxBuffer: 16 * 1024,
+    });
+    payload = JSON.parse(stdout);
+  }
+
+  if (
+    payload.modelVersion !== "demo-random-v1" ||
+    payload.label !== "unable_to_assess" ||
+    typeof payload.demoTopic !== "string" ||
+    typeof payload.demoResponse !== "string"
+  ) {
+    throw new Error("The demo processor returned an invalid response.");
+  }
+  return payload;
+}
+
+async function requestAIService(file) {
+  if (!process.env.AI_SERVICE_URL || !process.env.AI_SERVICE_API_KEY)
+    throw new Error("AI service is not configured.");
+
+  const form = new FormData();
+  form.append("image", new Blob([file.buffer], { type: file.mimetype }), "skin.jpg");
+  const response = await fetch(`${process.env.AI_SERVICE_URL.replace(/\/$/, "")}/predict`, {
+    method: "POST",
+    headers: { "X-AI-Service-Key": process.env.AI_SERVICE_API_KEY },
+    body: form,
+  });
+  const payload = await response.json().catch(() => ({}));
+  if (!response.ok)
+    throw new Error(payload.detail || "The AI analysis could not be completed.");
+  return payload;
 }
 
 async function findOwnedAnalysis(req, res) {
@@ -89,19 +148,15 @@ router.post("/:id/image", (req, res, next) => {
     analysis.imageRef = imageRef;
     await analysis.save();
 
-    if (!process.env.AI_SERVICE_URL || !process.env.AI_SERVICE_API_KEY)
-      throw new Error("AI service is not configured.");
-
-    const form = new FormData();
-    form.append("image", new Blob([req.file.buffer], { type: req.file.mimetype }), "skin.jpg");
-    const response = await fetch(`${process.env.AI_SERVICE_URL.replace(/\/$/, "")}/predict`, {
-      method: "POST",
-      headers: { "X-AI-Service-Key": process.env.AI_SERVICE_API_KEY },
-      body: form,
-    });
-    const payload = await response.json().catch(() => ({}));
-    if (!response.ok)
-      throw new Error(payload.detail || "The AI analysis could not be completed.");
+    const mode = process.env.ANALYSIS_MODE ?? "demo";
+    let payload;
+    if (mode === "demo") {
+      payload = await runDemoProcessor();
+    } else if (mode === "groq") {
+      payload = await requestAIService(req.file);
+    } else {
+      throw new Error("ANALYSIS_MODE must be either demo or groq.");
+    }
 
     const allowed = new Set([
       "small_bumps", "red_or_irritated_area", "dry_or_scaly_area", "pigmented_spot",
@@ -119,8 +174,18 @@ router.post("/:id/image", (req, res, next) => {
       qualityWarnings: payload.qualityWarnings ?? [],
       topPredictions: payload.topPredictions ?? [],
       disclaimer: payload.disclaimer,
+      demoTopic: mode === "demo" ? payload.demoTopic : undefined,
+      demoResponse: mode === "demo" ? payload.demoResponse : undefined,
     };
-    analysis.recommendations = recommendationsFor(payload.label);
+    analysis.recommendations = mode === "demo"
+      ? {
+          contentVersion: "demo-random-v1",
+          summary: "Demo mode does not generate personalized recommendations.",
+          routine: [],
+          care: [],
+          safetyNotes: [],
+        }
+      : recommendationsFor(payload.label);
     await analysis.save();
 
     res.json({ id: analysis.id, status: analysis.status });

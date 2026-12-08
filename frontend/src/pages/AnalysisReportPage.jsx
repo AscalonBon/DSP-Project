@@ -98,6 +98,7 @@ function AnalysisReportPage() {
   const [imageUrl, setImageUrl] = useState('')
   const [deleting, setDeleting] = useState(false)
   const status = analysis?.status
+  const isDemo = analysis?.modelVersion === 'demo-random-v1'
 
   // Load the analysis; keep polling while the AI service is still working.
   useEffect(() => {
@@ -173,8 +174,16 @@ function AnalysisReportPage() {
     <main>
       <PageHero
         eyebrow="Analysis report"
-        title={status === 'completed' ? labelName(result.label) : 'Your analysis'}
-        description="AI-assisted informational guidance based on your photo. It is not a diagnosis."
+        title={
+          status === 'completed' && isDemo
+            ? `Demo: ${result.demoTopic}`
+            : status === 'completed'
+              ? labelName(result.label)
+              : 'Your analysis'
+        }
+        description={isDemo
+          ? 'A random educational example, not based on your photo or a diagnosis.'
+          : 'AI-assisted informational guidance based on your photo. It is not a diagnosis.'}
       />
       <Section>
         <div className="grid gap-8">
@@ -198,13 +207,18 @@ function AnalysisReportPage() {
 
           {status === 'completed' && (
             <>
+              {isDemo && (
+                <Notice tone="warning" title="Simulated demo — this photo was not analyzed">
+                  {result.disclaimer}
+                </Notice>
+              )}
               {result.redFlag && (
                 <Notice tone="danger" title="Please see a dermatologist">
                   This result belongs to a category that can be serious. Book an appointment with a qualified
                   dermatologist or doctor soon, whatever the confidence score says.
                 </Notice>
               )}
-              {result.uncertain && (
+              {result.uncertain && !isDemo && (
                 <Notice tone="warning" title="The model is not confident about this result">
                   Treat it as inconclusive. Try a clearer photo, and consult a dermatologist if the concern
                   persists or worries you.
@@ -237,10 +251,18 @@ function AnalysisReportPage() {
                 </Card>
 
                 <Card className="grid content-start gap-6">
-                  <div>
-                    <h2 className="text-2xl text-[#17223d]">Most likely category</h2>
-                    <p className="mt-2 text-4xl font-bold text-[#2168d7]">{labelName(result.label)}</p>
-                  </div>
+                  {isDemo ? (
+                    <div className="grid gap-3">
+                      <h2 className="text-2xl text-[#17223d]">Random educational topic</h2>
+                      <p className="text-4xl font-bold text-[#2168d7]">{result.demoTopic}</p>
+                      <p className="leading-7 text-[#394050]">{result.demoResponse}</p>
+                    </div>
+                  ) : (
+                    <div>
+                      <h2 className="text-2xl text-[#17223d]">Most likely category</h2>
+                      <p className="mt-2 text-4xl font-bold text-[#2168d7]">{labelName(result.label)}</p>
+                    </div>
+                  )}
                   {toPercent(result.confidence) !== null && (
                     <ConfidenceBar value={result.confidence} label="Model confidence" />
                   )}
@@ -252,7 +274,7 @@ function AnalysisReportPage() {
                       ))}
                     </div>
                   )}
-                  <Disclaimer />
+                  {!isDemo && <Disclaimer />}
                 </Card>
               </div>
 
@@ -279,10 +301,12 @@ function AnalysisReportPage() {
                     </div>
                   ))}
                 </div>
-                <p className="text-xs leading-5 text-[#65718a]">
-                  These are general, non-prescription suggestions. They do not replace advice from a healthcare
-                  professional.
-                </p>
+                {!isDemo && (
+                  <p className="text-xs leading-5 text-[#65718a]">
+                    These are general, non-prescription suggestions. They do not replace advice from a healthcare
+                    professional.
+                  </p>
+                )}
               </Card>
 
               <Card className="grid gap-4">

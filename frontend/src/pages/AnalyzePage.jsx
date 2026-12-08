@@ -90,7 +90,23 @@ function AnalyzePage() {
   const [stage, setStage] = useState('')
   const [error, setError] = useState('')
   const [needsConsent, setNeedsConsent] = useState(false)
+  const [analysisMode, setAnalysisMode] = useState('')
+  const [modeError, setModeError] = useState('')
   const busy = Boolean(stage)
+
+  useEffect(() => {
+    let cancelled = false
+    api('/api/health')
+      .then(({ analysisMode: mode }) => {
+        if (!cancelled) setAnalysisMode(mode)
+      })
+      .catch((err) => {
+        if (!cancelled) setModeError(err.message)
+      })
+    return () => {
+      cancelled = true
+    }
+  }, [])
 
   // Release the preview URL when the photo changes or the page closes.
   useEffect(() => {
@@ -233,9 +249,16 @@ function AnalyzePage() {
                 )}
               </ErrorBox>
             )}
+            {modeError && <ErrorBox>Could not determine the analysis mode: {modeError}</ErrorBox>}
           </Card>
 
           <div className="grid content-start gap-6">
+            {analysisMode === 'demo' && (
+              <Notice tone="warning" title="Demo mode is enabled">
+                The uploaded photo is not analyzed. The report will show a randomly selected educational topic,
+                not an assessment of your skin.
+              </Notice>
+            )}
             <Card>
               <h2 className="mb-3 text-xl text-[#17223d]">Tips for a good photo</h2>
               <ul className="grid gap-3 text-sm leading-6 text-[#394050]">
@@ -247,7 +270,14 @@ function AnalyzePage() {
                 ))}
               </ul>
             </Card>
-            <Disclaimer />
+            {analysisMode === 'demo' ? (
+              <Notice title="Not a medical diagnosis">
+                Demo responses are randomly selected educational examples, not an assessment of your skin or
+                personal medical advice.
+              </Notice>
+            ) : (
+              <Disclaimer />
+            )}
           </div>
         </div>
       </Section>

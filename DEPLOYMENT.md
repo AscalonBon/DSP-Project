@@ -1,22 +1,33 @@
 # Vercel deployment
 
-Deploy these folders as three Vercel projects:
+Import the repository as one Vercel project from its root. The root
+`vercel.json` builds four services:
 
-1. **Frontend** — set the project root to `frontend`. Set `VITE_API_URL` to the
-   deployed backend origin.
-2. **Backend** — set the project root to `backend/server`. Configure
-   `MONGO_URI`, `JWT_SECRET`, `JWT_REFRESH_SECRET`, and `CLIENT_URL` (the exact
-   frontend origin). Set `ANALYSIS_MODE=demo`,
-   `DEMO_PROCESSOR_URL` to the demo analyzer project origin, and
-   `DEMO_PROCESSOR_API_KEY` to a new random secret.
-3. **Demo analyzer** — set the project root to `proc-api`. Vercel detects the
-   FastAPI app from `app.py` and installs `requirements.txt`. Set
-   `DEMO_PROCESSOR_API_KEY` to the same secret used by the backend.
+- `frontend` is public for `/` and all non-API paths.
+- `server` is public under `/api/*`.
+- `ai-service` and `proc-api` stay internal; the backend reaches them through
+  service bindings.
 
-The demo analyzer returns a random educational topic and does not inspect the
-uploaded image. The backend does not send the image to the demo analyzer.
-`ai-service` is not required for demo mode and is not changed by this setup.
+The `server` bindings inject `AI_SERVICE_URL` and `DEMO_PROCESSOR_URL` at
+runtime. Do not define those two URL variables in Vercel project settings.
+Frontend API calls use same-origin `/api` paths in production, so do not set
+`VITE_API_URL` in Vercel.
 
-For local development, leave `DEMO_PROCESSOR_URL` unset in the backend
-environment. The backend runs `proc-api/proc.py` with Python; set
-`PYTHON_EXECUTABLE` if the interpreter is not available as `python`.
+Configure these Vercel environment variables:
+
+- **server:** `MONGO_URI`, `JWT_SECRET`, `JWT_REFRESH_SECRET`,
+  `ANALYSIS_MODE=demo`, and `DEMO_PROCESSOR_API_KEY`.
+- **proc-api:** `DEMO_PROCESSOR_API_KEY`, using the same secret as `server`.
+- **server and ai-service (if using Groq mode):** `AI_SERVICE_API_KEY`, using
+  the same secret in both services.
+- **ai-service (if using Groq mode):** `GROQ_API_KEY` and optionally
+  `GROQ_MODEL`.
+
+The frontend and backend share one public Vercel origin. Set `CLIENT_URL` to
+that origin if needed for CORS. In demo mode, the analyzer returns a random
+educational topic and does not inspect the uploaded image. `ai-service` is not
+called unless `ANALYSIS_MODE=groq`.
+
+For plain local development, the frontend defaults to `http://localhost:5000`
+for API requests, and the backend runs `proc-api/proc.py` directly. `vercel
+dev` can run the complete services configuration and inject bindings locally.

@@ -176,13 +176,13 @@ function AnalysisReportPage() {
         eyebrow="Analysis report"
         title={
           status === 'completed' && isDemo
-            ? `Demo: ${result.demoTopic}`
+            ? result.demoTopic
             : status === 'completed'
               ? labelName(result.label)
               : 'Your analysis'
         }
         description={isDemo
-          ? 'A random educational example, not based on your photo or a diagnosis.'
+          ? 'Result show the following'
           : 'AI-assisted informational guidance based on your photo. It is not a diagnosis.'}
       />
       <Section>
@@ -207,11 +207,6 @@ function AnalysisReportPage() {
 
           {status === 'completed' && (
             <>
-              {isDemo && (
-                <Notice tone="warning" title="Simulated demo — this photo was not analyzed">
-                  {result.disclaimer}
-                </Notice>
-              )}
               {result.redFlag && (
                 <Notice tone="danger" title="Please see a dermatologist">
                   This result belongs to a category that can be serious. Book an appointment with a qualified
@@ -240,8 +235,8 @@ function AnalysisReportPage() {
                       <dd>{formatDate(analysis.createdAt)}</dd>
                     </div>
                     <div className="flex justify-between gap-4">
-                      <dt>Model version</dt>
-                      <dd>{analysis.modelVersion ?? '—'}</dd>
+                      <dt>{isDemo ? 'Report type' : 'Model version'}</dt>
+                      <dd>{isDemo ? 'Educational sample' : analysis.modelVersion ?? '—'}</dd>
                     </div>
                     <div className="flex items-center justify-between gap-4">
                       <dt>Status</dt>
@@ -253,9 +248,12 @@ function AnalysisReportPage() {
                 <Card className="grid content-start gap-6">
                   {isDemo ? (
                     <div className="grid gap-3">
-                      <h2 className="text-2xl text-[#17223d]">Random educational topic</h2>
+                      <h2 className="text-2xl text-[#17223d]">About this topic</h2>
                       <p className="text-4xl font-bold text-[#2168d7]">{result.demoTopic}</p>
                       <p className="leading-7 text-[#394050]">{result.demoResponse}</p>
+                      <p className="text-sm leading-6 text-[#65718a]">
+                        Pre-generated educational information, not an assessment of your photo or a diagnosis.
+                      </p>
                     </div>
                   ) : (
                     <div>
@@ -278,36 +276,36 @@ function AnalysisReportPage() {
                 </Card>
               </div>
 
-              <Card className="grid gap-6">
-                <h2 className="text-2xl text-[#17223d]">Educational guidance</h2>
-                {recommendations?.summary && (
-                  <p className="leading-7 text-[#394050]">{recommendations.summary}</p>
-                )}
-                {recommendationSections.length === 0 && !recommendations?.summary && (
-                  <p className="text-sm text-[#65718a]">Guidance for this result is not available yet.</p>
-                )}
-                <div className="grid gap-6 md:grid-cols-3">
-                  {recommendationSections.map(([title, items]) => (
-                    <div key={title}>
-                      <h3 className="mb-2 text-sm font-bold uppercase tracking-wide text-[#326da8]">{title}</h3>
-                      <ul className="grid gap-2 text-sm leading-6 text-[#394050]">
-                        {items.map((item) => (
-                          <li key={item} className="flex gap-3">
-                            <span aria-hidden="true" className="mt-2 h-1.5 w-1.5 shrink-0 rounded-full bg-[#2168d7]" />
-                            {item}
-                          </li>
-                        ))}
-                      </ul>
-                    </div>
-                  ))}
-                </div>
-                {!isDemo && (
+              {!isDemo && (
+                <Card className="grid gap-6">
+                  <h2 className="text-2xl text-[#17223d]">Educational guidance</h2>
+                  {recommendations?.summary && (
+                    <p className="leading-7 text-[#394050]">{recommendations.summary}</p>
+                  )}
+                  {recommendationSections.length === 0 && !recommendations?.summary && (
+                    <p className="text-sm text-[#65718a]">Guidance for this result is not available yet.</p>
+                  )}
+                  <div className="grid gap-6 md:grid-cols-3">
+                    {recommendationSections.map(([title, items]) => (
+                      <div key={title}>
+                        <h3 className="mb-2 text-sm font-bold uppercase tracking-wide text-[#326da8]">{title}</h3>
+                        <ul className="grid gap-2 text-sm leading-6 text-[#394050]">
+                          {items.map((item) => (
+                            <li key={item} className="flex gap-3">
+                              <span aria-hidden="true" className="mt-2 h-1.5 w-1.5 shrink-0 rounded-full bg-[#2168d7]" />
+                              {item}
+                            </li>
+                          ))}
+                        </ul>
+                      </div>
+                    ))}
+                  </div>
                   <p className="text-xs leading-5 text-[#65718a]">
                     These are general, non-prescription suggestions. They do not replace advice from a healthcare
                     professional.
                   </p>
-                )}
-              </Card>
+                </Card>
+              )}
 
               <Card className="grid gap-4">
                 <h2 className="text-2xl text-[#17223d]">Was this report useful?</h2>

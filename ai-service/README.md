@@ -27,16 +27,18 @@ download or the extracted files on disk.
 
 ## Train
 
-Use Python 3.12 for the server environment. Install CPU or CUDA PyTorch
-according to the machine you will train on, then install the remaining
-dependencies:
+Use Python 3.12. Install the training requirements, which include PyTorch and
+TorchVision in addition to the service dependencies:
 
 ```powershell
-python -m pip install -r .\requirements.txt
+python -m pip install -r .\requirements-training.txt
 python -m pip install kaggle
 kaggle datasets download -d pacificrm/skindiseasedataset -p .\data --unzip
 python .\train.py --data-dir .\data --epochs 5
 ```
+
+For deployment, install only `requirements.txt`; the hosted Groq vision service
+does not load the local PyTorch classifier.
 
 The trainer locates the dataset's `train/<class>` and `test/<class>` folders,
 creates a deterministic stratified validation split from the training set,

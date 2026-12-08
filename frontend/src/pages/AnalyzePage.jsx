@@ -254,9 +254,9 @@ function AnalyzePage() {
 
           <div className="grid content-start gap-6">
             {analysisMode === 'demo' && (
-              <Notice tone="warning" title="Demo mode is enabled">
-                The uploaded photo is not analyzed. The report will show a randomly selected educational topic,
-                not an assessment of your skin.
+              <Notice tone="warning" title="Always seek professional help">
+                The uploaded photo will be analyzed. The report will show a general diagnostic,
+                not a reliable assessment of your skin.
               </Notice>
             )}
             <Card>

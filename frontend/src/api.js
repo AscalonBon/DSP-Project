@@ -14,15 +14,22 @@ export const setAuthLostHandler = (handler) => {
 
 async function rawFetch(path, { method = 'GET', body } = {}) {
   const isForm = typeof FormData !== 'undefined' && body instanceof FormData
-  return fetch(`${API}${path}`, {
-    method,
-    credentials: 'include',
-    headers: {
-      ...(body && !isForm && { 'Content-Type': 'application/json' }),
-      ...(accessToken && { Authorization: `Bearer ${accessToken}` }),
-    },
-    body: body && (isForm ? body : JSON.stringify(body)),
-  })
+  try {
+    return await fetch(`${API}${path}`, {
+      method,
+      credentials: 'include',
+      headers: {
+        ...(body && !isForm && { 'Content-Type': 'application/json' }),
+        ...(accessToken && { Authorization: `Bearer ${accessToken}` }),
+      },
+      body: body && (isForm ? body : JSON.stringify(body)),
+    })
+  } catch (error) {
+    if (error instanceof TypeError) {
+      throw new Error(`Cannot connect to the DermaCare API at ${API}. Make sure the backend is running and try again.`)
+    }
+    throw error
+  }
 }
 
 let refreshing = null

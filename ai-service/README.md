@@ -55,10 +55,15 @@ Set a long random `AI_SERVICE_API_KEY` and a Groq API key. Protect this service
 behind the website backend; do not call it directly from browser code or expose
 either key.
 
+Groq image analysis requires a Groq model that explicitly supports image input.
+Before selecting `GROQ_MODEL`, verify the key's available model list. Using a
+text-only model will intentionally fail with a provider error rather than return
+a fabricated skin result.
+
 ```powershell
 $env:AI_SERVICE_API_KEY = "replace-with-a-long-random-secret"
 $env:GROQ_API_KEY = "replace-with-your-groq-api-key"
-# Optional; defaults to qwen/qwen3.8-27b
+# Optional; defaults to Groq's vision-capable Qwen 3.8 27B model
 $env:GROQ_MODEL = "qwen/qwen3.8-27b"
 uvicorn app.main:app --host 0.0.0.0 --port 8000
 ```

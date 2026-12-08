@@ -1,4 +1,4 @@
-const API = import.meta.env.VITE_API_URL ?? 'http://localhost:5000'
+const API = import.meta.env.VITE_API_URL ?? (import.meta.env.DEV ? 'http://localhost:5000' : '')
 
 let accessToken = null
 let onAuthLost = null
@@ -26,7 +26,10 @@ async function rawFetch(path, { method = 'GET', body } = {}) {
     })
   } catch (error) {
     if (error instanceof TypeError) {
-      throw new Error(`Cannot connect to the DermaCare API at ${API}. Make sure the backend is running and try again.`)
+      throw new Error(
+        `Cannot connect to the DermaCare API${API ? ` at ${API}` : ''}. Make sure the backend is running and try again.`,
+        { cause: error },
+      )
     }
     throw error
   }

@@ -10,62 +10,58 @@ RESPONSES = [
     {
         "topic": "Acne",
         "response": (
-            "Acne is a common skin concern involving clogged pores and blemishes. "
-            "Many different concerns can look similar; this demo cannot tell whether "
-            "a person has acne."
+            "Acne is a common skin condition that can cause blackheads, whiteheads, "
+            "and inflamed blemishes. It often develops when hair follicles become "
+            "clogged with oil and dead skin cells."
         ),
     },
     {
         "topic": "Eczema",
         "response": (
-            "Eczema is a group of conditions that can involve dry, itchy or inflamed "
-            "skin. A clinician can assess a specific skin concern; this demo cannot."
+            "Eczema describes a group of conditions that can cause dry, itchy, or "
+            "inflamed skin. Symptoms and triggers vary from person to person."
         ),
     },
     {
         "topic": "Contact dermatitis",
         "response": (
-            "Contact dermatitis can occur after skin touches an irritant or allergen, "
-            "but similar-looking changes can have other causes. This demo cannot "
-            "identify the cause of a skin concern."
+            "Contact dermatitis is skin irritation that can occur after contact with "
+            "an irritant or allergen. It may cause redness, itching, or swelling."
         ),
     },
     {
         "topic": "Rosacea",
         "response": (
-            "Rosacea is a skin condition that may involve facial redness or bumps. "
-            "Other concerns can look similar, so this random demo response cannot "
-            "identify rosacea."
+            "Rosacea is a long-term skin condition often associated with facial "
+            "redness, visible blood vessels, or bumps. Its pattern can vary."
         ),
     },
     {
         "topic": "Psoriasis",
         "response": (
-            "Psoriasis is a long-term skin condition that may cause raised, scaly "
-            "patches. Its appearance varies; this demo cannot determine whether "
-            "someone has psoriasis."
+            "Psoriasis is a chronic inflammatory skin condition that can cause "
+            "raised, scaly patches. It may affect different areas and vary over time."
         ),
     },
     {
         "topic": "Hives",
         "response": (
-            "Hives are raised areas that may itch and can have many possible triggers. "
-            "This demo cannot identify a rash or its cause."
+            "Hives, also called urticaria, are raised, often itchy welts that can "
+            "appear on the skin. They can have many triggers, and episodes vary."
         ),
     },
     {
         "topic": "Folliculitis",
         "response": (
-            "Folliculitis describes inflammation around hair follicles and can have "
-            "different causes. This demo cannot tell whether a skin concern is "
-            "folliculitis."
+            "Folliculitis is inflammation of hair follicles. It can appear as small "
+            "bumps and may be associated with irritation, bacteria, or other factors."
         ),
     },
     {
         "topic": "Dry skin",
         "response": (
-            "Dry skin can feel rough, tight or flaky and may have many causes. "
-            "This randomly selected demo response does not assess anyone's skin."
+            "Dry skin may feel rough, tight, or flaky. Weather, frequent washing, "
+            "and some skincare products can contribute."
         ),
     },
 ]
@@ -85,10 +81,6 @@ def random_response():
         "modelVersion": "demo-random-v1",
         "demoTopic": selected["topic"],
         "demoResponse": selected["response"],
-        "disclaimer": (
-            "SIMULATED DEMO ONLY: this topic was selected at random and is not based "
-            "on the uploaded photo. It is not a diagnosis or personalized health advice."
-        ),
     }
 
 

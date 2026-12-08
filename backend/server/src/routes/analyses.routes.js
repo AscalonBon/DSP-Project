@@ -180,7 +180,6 @@ router.post("/:id/image", (req, res, next) => {
     analysis.recommendations = mode === "demo"
       ? {
           contentVersion: "demo-random-v1",
-          summary: "Demo mode does not generate personalized recommendations.",
           routine: [],
           care: [],
           safetyNotes: [],

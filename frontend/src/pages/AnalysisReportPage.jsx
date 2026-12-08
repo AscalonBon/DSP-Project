@@ -252,7 +252,7 @@ function AnalysisReportPage() {
                       <p className="text-4xl font-bold text-[#2168d7]">{result.demoTopic}</p>
                       <p className="leading-7 text-[#394050]">{result.demoResponse}</p>
                       <p className="text-sm leading-6 text-[#65718a]">
-                        Pre-generated educational information, not an assessment of your photo or a diagnosis.
+                        A Generated educational information, not an assessment and should not be treated as diagnosis
                       </p>
                     </div>
                   ) : (
